@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>WPS表格工具插件</title>
+</head>
+<body>
+    <!-- 加载项入口页：只加载外壳（环境适配与功能区回调）。
+         核心引擎 js/engine.js 按需加载：正常路径由设置窗口(execute.html)
+         自带引擎执行；仅当对话框打不开、回退直接执行时才在主页面动态
+         注入，以减少 WPS 启动时的加载与解析开销（v1.0.20）。
+         js/hotkey.js（v1.0.43）：全局快捷键通道——向助手长轮询，热键触发时弹出查找替换窗口。 -->
+    <script src="js/rhcfg.js"></script>
+    <script src="js/hotkey.js"></script>
+    <script src="js/main.js"></script>
+</body>
+</html>

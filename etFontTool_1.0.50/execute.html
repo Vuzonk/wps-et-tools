@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>查找替换</title>
+<style>
+    body { font-family: "Microsoft YaHei", "微软雅黑", SimSun, sans-serif; font-size: 12px; margin: 14px 16px; color: #333; background: #fff; }
+    fieldset { border: 1px solid #d0d0d0; border-radius: 4px; margin: 0 0 10px 0; padding: 8px 10px 10px 10px; }
+    legend { color: #1a66b3; padding: 0 6px; }
+    .row { display: flex; align-items: center; margin: 6px 0; }
+    .row label { width: 84px; flex: none; color: #555; }
+    .row input[type=text], .row select { flex: 1; height: 24px; border: 1px solid #bbb; border-radius: 3px; padding: 0 4px; font-size: 12px; box-sizing: border-box; background: #fff; }
+    .row input[type=text]:focus, .row select:focus { outline: none; border-color: #1a66b3; }
+    .grid { display: flex; flex-wrap: wrap; }
+    .grid .cell { display: flex; align-items: center; width: 50%; margin: 4px 0; box-sizing: border-box; }
+    .grid .cell label { width: 56px; flex: none; color: #555; }
+    .grid .cell select { flex: 1; height: 24px; border: 1px solid #bbb; border-radius: 3px; padding: 0 4px; font-size: 12px; box-sizing: border-box; background: #fff; }
+    .grid .cell input[type=text] { flex: 1; height: 24px; border: 1px solid #bbb; border-radius: 3px; padding: 0 4px; font-size: 12px; box-sizing: border-box; background: #fff; }
+    .grid .cell select:focus, .grid .cell input[type=text]:focus { outline: none; border-color: #1a66b3; }
+    .btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+    .btns + .btns { margin-top: 8px; }
+    button { min-width: 88px; height: 28px; border-radius: 3px; border: 1px solid #1a66b3; cursor: pointer; font-size: 12px; }
+    #btnRun { background: #1a66b3; color: #fff; }
+    #btnRun:hover { background: #155a9e; }
+    #btnPreview { background: #fff; color: #1a66b3; }
+    #btnPreview:hover { background: #eef5fc; }
+    #btnPrev, #btnNext, #btnFindAll { background: #fff; color: #1a66b3; min-width: 72px; }
+    #btnPrev:hover, #btnNext:hover, #btnFindAll:hover { background: #eef5fc; }
+    button:disabled { opacity: .5; cursor: default; }
+    #msg.info { color: #1a66b3; }
+    .hitrow { cursor: pointer; padding: 1px 4px; border-radius: 3px; white-space: pre-wrap; }
+    .hitrow:hover { background: #e3eefa; }
+    .hitrow .addr { color: #1a66b3; font-weight: bold; display: inline-block; min-width: 72px; }
+    #msg { color: #c33; margin: 6px 0 0 0; min-height: 16px; }
+    #result { display: none; white-space: pre-wrap; background: #f6f8fa; border: 1px solid #d8dee4; border-radius: 4px; padding: 10px 12px; margin-top: 4px; line-height: 1.6; font-family: Consolas, "Microsoft YaHei", monospace; max-height: 320px; overflow: auto; }
+    .hint { color: #999; margin-top: 8px; }
+</style>
+</head>
+<body>
+
+<fieldset>
+    <legend>查找替换</legend>
+    <div class="row"><label>查找内容</label><input type="text" id="ftFind" placeholder="要查找的文字" /></div>
+    <div class="row" style="margin-left:84px;">
+        <label style="width:auto;margin:0 10px 0 0;"><input type="checkbox" id="ftWildcard" /> 使用通配符（Word 语法）</label>
+        <label style="width:auto;margin:0 10px 0 0;"><input type="checkbox" id="ftWidthSens" checked /> 区分全/半角</label>
+    </div>
+    <div class="row"><label>替换为</label><input type="text" id="ftRepl" placeholder="留空=改格式；留空且无格式=删除；可用 \1 引用分组" /></div>
+    <div class="row"><label>范围</label>
+        <select id="ftScope">
+            <option value="0">当前工作表</option>
+            <option value="1">选中区域</option>
+        </select>
+        <label style="width:auto;margin:0 10px 0 14px;"><input type="checkbox" id="ftMatchCase" /> 区分大小写</label>
+    </div>
+</fieldset>
+
+<fieldset>
+    <legend>匹配文字的格式（只改查找到的字符，其他文字不变）</legend>
+    <div class="row"><label>字体</label>
+        <select id="ftFont">
+            <option value="">不修改</option>
+            <option>方正小标宋简体</option>
+            <option>仿宋_GB2312</option>
+            <option>楷体_GB2312</option>
+            <option>Times New Roman</option>
+            <option>宋体</option><option>黑体</option><option>微软雅黑</option><option>楷体</option>
+            <option>仿宋</option><option>等线</option><option>华文中宋</option><option>华文楷体</option>
+            <option>幼圆</option><option>隶书</option>
+            <option value="__custom">自定义…</option>
+        </select>
+        <input type="text" id="ftFontCustom" placeholder="字体名" style="display:none;width:38%;margin-left:8px;flex:none;" />
+    </div>
+    <div class="row"><label>字号（磅）</label>
+        <select id="ftSize">
+            <option value="">不修改</option>
+            <option>8</option><option>9</option><option>10</option><option>11</option><option>12</option>
+            <option>14</option><option>16</option><option>18</option><option>20</option><option>22</option>
+            <option>24</option><option>26</option><option>28</option><option>36</option><option>48</option>
+            <option value="__custom">自定义…</option>
+        </select>
+        <input type="text" id="ftSizeCustom" placeholder="1～409" style="display:none;width:38%;margin-left:8px;flex:none;" />
+    </div>
+    <div class="row"><label>颜色</label>
+        <select id="ftColor">
+            <option value="0">不修改</option>
+            <option value="1">红色</option>
+            <option value="2">黑色</option>
+            <option value="3">蓝色</option>
+            <option value="4">绿色</option>
+            <option value="5">白色</option>
+            <option value="6">黄色</option>
+            <option value="7">橙色</option>
+            <option value="8">紫色</option>
+            <option value="9">青色</option>
+            <option value="10">深红</option>
+            <option value="11">深蓝</option>
+            <option value="12">深绿</option>
+            <option value="13">棕色</option>
+            <option value="14">粉红</option>
+            <option value="15">灰色</option>
+            <option value="16">金橙色</option>
+            <option value="__custom">自定义…</option>
+        </select>
+        <input type="text" id="ftColorCustom" placeholder="FF0000" style="display:none;width:38%;margin-left:8px;flex:none;" />
+        <span class="hint" style="margin:0 0 0 10px;display:none;" id="ftColorHint">6 位十六进制色值</span>
+    </div>
+    <div class="grid">
+        <div class="cell"><label>加粗</label>
+            <select id="ftBold"><option value="0">不变</option><option value="1">加粗</option><option value="2">不加粗</option></select></div>
+        <div class="cell"><label>倾斜</label>
+            <select id="ftItalic"><option value="0">不变</option><option value="1">倾斜</option><option value="2">不倾斜</option></select></div>
+        <div class="cell"><label>删除线</label>
+            <select id="ftStrike"><option value="0">不变</option><option value="1">加删除线</option><option value="2">去删除线</option></select></div>
+        <div class="cell"><label>下划线</label>
+            <select id="ftUnder"><option value="0">不变</option><option value="1">加下划线</option><option value="2">去下划线</option></select></div>
+        <div class="cell"><label>上下标</label>
+            <select id="ftScript"><option value="0">不变</option><option value="1">上标</option><option value="2">下标</option><option value="3">恢复正常</option></select></div>
+    </div>
+</fieldset>
+
+<div class="btns">
+    <button id="btnFindAll" type="button" title="列出全部匹配位置，点击结果行可定位">查找全部</button>
+    <button id="btnPrev" type="button" title="定位到上一处（Shift+Enter）">上一处</button>
+    <button id="btnNext" type="button" title="定位到下一处（Enter）">下一处</button>
+</div>
+<div class="btns">
+    <button id="btnPreview" type="button">仅统计</button>
+    <button id="btnRun" type="button">全部替换</button>
+</div>
+<p id="msg"></p>
+<pre id="result"></pre>
+<p class="hint">Enter = 下一处，Shift+Enter = 上一处（光标在“查找内容”框时） · Esc = 关闭窗口 · 窗口为非模态：可点击表格调整选区（“选中区域”以点执行按钮那一刻为准） · 窗口未关时再点按钮不会重复弹出 · 输入无需回车，点按钮直接生效 · 建议执行前先保存文件备份</p>
+
+<script src="js/engine.js"></script>
+<script>
+/* ============================================================
+ * 自执行对话框：在窗口内直接调用引擎执行并就地显示结果，
+ * 不依赖 window.opener（Web 对话框是独立 webview）。
+ * v1.0.21：
+ *   · 危险操作（删除 / 分组引用不可用）改为窗口内按钮式二次确认
+ *     （替代系统 confirm——部分 WPS webview 不支持 confirm）；
+ *   · 非模态（可开着窗口点击表格调整选区）；
+ *   · v1.0.22：与主页面协同——心跳告知“窗口仍在”（主页面据此不再重复开窗）。
+ *   · v1.0.23：关闭时焦点交还改由外挂助手设置窗口归属完成。
+ *   · v1.0.24：关闭时不再调用 Application.Activate（整合模式下会跳到 Word 窗口）。
+ *   · v1.0.25：关闭改为“先交还前台再销毁”（用标题做标记，实测标题不同步，无效）。
+ *   · v1.0.26：改用 HTTP 关闭信标通知助手预先把目标文档窗口带到前台，本窗口
+ *     失去焦点后再 close()；助手每 ~2ms 盯梢，覆盖原生 × 路径。
+ *   · v1.0.28：窗口内【关闭】按钮常显（与 ESC 同为零闪动路径）；原生 × 由助手的
+ *     鼠标钩子拦截并接管（先交还前台再关闭）。
+ *   · v1.0.29：新增【查找全部】【上一处】【下一处】；Enter/Shift+Enter 导航；范围=选中区域时
+ *     锁定导航前的用户选区，执行统计/替换前自动恢复，避免定位改变选区后范围塌缩。
+ *   · v1.0.30：去掉窗口内【关闭】按钮（Esc / 原生 × 均为零闪动关闭）；查找按钮与执行按钮分两行，
+ *     窗口恢复 470 宽。
+ *   · v1.0.31：移除【撤销】按钮与恢复点逻辑。
+ * ============================================================ */
+function ftDlg$(id) { return document.getElementById(id); }
+
+/* ---- 运行环境：Web 对话框拥有独立的 jsapi 环境 ---- */
+var FT_APP = (typeof Application !== "undefined" && Application)
+    ? Application
+    : ((typeof wps !== "undefined" && wps)
+        ? (typeof wps.EtApplication === "function" ? wps.EtApplication()
+            : (typeof wps.Application === "function" ? wps.Application() : wps.Application))
+        : null);
+
+/* ---- 引擎所需的全局桩 ---- */
+function ftAlert(text) {
+    var r = ftDlg$("result");
+    r.style.display = "block";
+    r.textContent = String(text);
+    ftDlg$("msg").textContent = "";
+    try { ftDlg$("btnRun").disabled = ftDlg$("btnPreview").disabled = false; } catch (e) {}
+}
+
+/* ---- select + 自定义 输入框联动（datalist 在 WPS 内嵌 webview 中不弹出） ---- */
+function ftDlgBindCustom(selId, inputId, onSwitch) {
+    var sel = ftDlg$(selId), inp = ftDlg$(inputId);
+    sel.onchange = function () {
+        var isCustom = (sel.value === "__custom");
+        inp.style.display = isCustom ? "" : "none";
+        if (isCustom) { try { inp.focus(); } catch (e) {} }
+        if (onSwitch) onSwitch(isCustom);
+    };
+}
+ftDlgBindCustom("ftFont", "ftFontCustom");
+ftDlgBindCustom("ftSize", "ftSizeCustom");
+ftDlgBindCustom("ftColor", "ftColorCustom", function () {
+    ftDlg$("ftColorHint").style.display = (ftDlg$("ftColor").value === "__custom") ? "" : "none";
+});
+
+/* ---- 每次打开均为默认设置（不做持久化，避免残留勾选造成误改） ---- */
+var FT_STATE = {
+    find: "", repl: "", scope: 0, matchCase: false,
+    wildcard: false, widthSens: true,
+    fontName: "", fontSize: "", color: 0, colorCustom: "",
+    bold: 0, italic: 0, strike: 0, under: 0, script: 0
+};
+var FT_RUNNING = false;
+var FT_PENDING = null;       /* 二次确认状态：'del' 删除 / 'grp' 分组引用 */
+
+/* ---- 与主页面（功能区所在 webview）的协同 ----
+ * 心跳：每 300ms 写 localStorage.ftAlive，主页面据此判断本窗口是否仍打开
+ *       （不再重复弹窗）。
+ * 置前请求：主页面在“窗口已开着又被点按钮”时写 ftRaise，本窗口尽力聚焦。
+ * v1.0.24：焦点交还由外挂助手 FtWinOwner.exe 完成，本窗口关闭时不做任何激活。 */
+function ftHbWrite(v) { try { localStorage.setItem("ftAlive", String(v)); } catch (eH) {} }
+ftHbWrite(new Date().getTime());
+setInterval(function () { ftHbWrite(new Date().getTime()); }, 300);
+var FT_LAST_RAISE = 0;
+try { FT_LAST_RAISE = parseInt(localStorage.getItem("ftRaise"), 10) || 0; } catch (eR0) {}
+setInterval(function () {
+    try {
+        var r = parseInt(localStorage.getItem("ftRaise"), 10) || 0;
+        if (r && r !== FT_LAST_RAISE) { FT_LAST_RAISE = r; try { window.focus(); } catch (eF) {} }
+    } catch (eR) {}
+}, 300);
+
+(function ftDlgInit() {
+    /* 表单控件不赋值即为第一项（默认值）：不修改/不变/未勾选 */
+    setTimeout(function () { try { ftDlg$("ftFind").focus(); } catch (e) {} }, 50);
+})();
+
+/* ---- 提示信息（sticky=true 时不自动消失，用于二次确认提示） ---- */
+function ftDlgShowMsg(t, sticky, info) {
+    var m = ftDlg$("msg");
+    m.textContent = t;
+    m.className = info ? "info" : "";
+    if (!sticky) setTimeout(function () { if (m.textContent === t) m.textContent = ""; }, 5000);
+}
+/* 统一启用/禁用操作按钮（执行期间） */
+function ftDlgBusy(on) {
+    var ids = ["btnRun", "btnPreview", "btnPrev", "btnNext", "btnFindAll"];
+    for (var i = 0; i < ids.length; i++) { try { ftDlg$(ids[i]).disabled = on; } catch (e) {} }
+}
+
+/* ---- v1.0.29 查找导航 / 查找全部 ---- */
+var FT_NAV_IDX = -1;          /* 当前定位到的命中序号（-1 = 尚未定位） */
+var FT_NAV_KEY = "";          /* 定位所依据的命中缓存 key（条件变化则重新起点） */
+var FT_NAV_SCOPE = -1;        /* 锁定时的范围设置（变化则重置锁定） */
+var FT_NAV_SEL_ADDR = null;   /* 范围=选中区域：导航前用户的选区地址 */
+var FT_NAV_LAST_ADDR = null;  /* 我们最后一次选中的单元格地址（判断用户是否手动改了选区） */
+
+/* 范围=选中区域时锁定用户选区；用户手动改选区后以新选区为准。返回选区 Range 或 null */
+function ftDlgNavLock() {
+    if (FT_STATE.scope !== 1) return null;
+    var app = FT_APP;
+    try {
+        var cur = app.Selection.Address;
+        if (FT_NAV_SCOPE !== 1) { FT_NAV_SEL_ADDR = null; FT_NAV_LAST_ADDR = null; }
+        FT_NAV_SCOPE = 1;
+        /* 当前选区既不是已锁定的选区、也不是我们定位用的单元格 → 用户手动改了选区，以新选区为准。
+         * （旧逻辑只比较“定位单元格”，从未定位过时就永远不更新，导致先以单个单元格查找、
+         *   再框选区域后仍只扫描原来那 1 个单元格。） */
+        if (!FT_NAV_SEL_ADDR || (cur !== FT_NAV_SEL_ADDR && cur !== FT_NAV_LAST_ADDR)) {
+            FT_NAV_SEL_ADDR = cur;
+        }
+        return app.ActiveSheet.Range(FT_NAV_SEL_ADDR);
+    } catch (e) { return null; }
+}
+/* 执行统计/替换前：若选区仍是我们定位用的单元格，恢复用户原选区 */
+function ftDlgRestoreSel() {
+    if (FT_STATE.scope !== 1 || !FT_NAV_SEL_ADDR || !FT_NAV_LAST_ADDR) return;
+    try {
+        if (FT_APP.Selection.Address === FT_NAV_LAST_ADDR) FT_APP.ActiveSheet.Range(FT_NAV_SEL_ADDR).Select();
+    } catch (e) {}
+}
+/* 首次定位的起点：活动单元格处或之后的第一个命中 */
+function ftDlgNavStart(items) {
+    var ar = 0, ac = 0;
+    try { ar = FT_APP.ActiveCell.Row; ac = FT_APP.ActiveCell.Column; } catch (e) { return 0; }
+    for (var i = 0; i < items.length; i++) {
+        if (items[i].r > ar || (items[i].r === ar && items[i].c >= ac)) return i;
+    }
+    return 0;
+}
+function ftDlgGoIdx(idx, prefix) {
+    var r = FT_HITS;
+    if (!r || !r.items || !r.items[idx]) return;
+    var item = r.items[idx];
+    var g = ftHitGo(item);
+    if (!g.ok) { ftDlgShowMsg("无法定位到 " + ftColLetter(item.c) + item.r + "（工作表可能受保护）。"); return; }
+    FT_NAV_IDX = idx;
+    try { FT_NAV_LAST_ADDR = FT_APP.Selection.Address; } catch (e) {}
+    var scopeNote = (FT_STATE.scope === 1 && FT_NAV_SEL_ADDR) ? "  范围 " + FT_NAV_SEL_ADDR : "";
+    ftDlgShowMsg((prefix ? prefix + "  " : "") + "第 " + (idx + 1) + "/" + r.items.length + " 处  "
+        + (r.sheetName ? r.sheetName + "!" : "") + ftColLetter(item.c) + item.r + "  "
+        + ftHitContext(item) + (g.note || "") + scopeNote, false, true);
+}
+/* 未找到时的补充提示：通配符模式下 < > 是词边界，不是字面字符 */
+function ftDlgNoHitTip() {
+    if (!FT_STATE.wildcard || !/(^|[^~\\])[<>]/.test(FT_STATE.find)) return "";
+    return "提示：已勾选“使用通配符”，其中的 < > 表示词的开头/结尾，不是字面的尖括号；要查找字面的 > 或 < ，请写成 \\> 或 \\< ，或取消勾选通配符。";
+}
+function ftDlgNav(dir) {
+    if (FT_RUNNING) { ftDlgShowMsg("正在执行，请稍候……"); return; }
+    var st = ftDlgReadState();
+    if (!st) return;
+    for (var k in st) FT_STATE[k] = st[k];
+    var lock = ftDlgNavLock();
+    FT_RUNNING = true; ftDlgBusy(true);
+    ftDlg$("msg").className = "info"; ftDlg$("msg").textContent = "正在查找……";
+    setTimeout(function () {
+        var r = null, err = null;
+        try { r = ftGetHits(lock); } catch (e) { err = "查找出错：" + (e && e.message ? e.message : e); }
+        FT_RUNNING = false; ftDlgBusy(false);
+        if (err) { ftDlgShowMsg(err); return; }
+        if (r.error) { ftDlgShowMsg(r.error); return; }
+        var n = r.items.length;
+        if (!n) { FT_NAV_IDX = -1; FT_NAV_KEY = r.key; ftDlgShowMsg("未找到“" + FT_STATE.find + "”。" + ftDlgNoHitTip()); return; }
+        var idx, prefix = "";
+        if (FT_NAV_IDX < 0 || FT_NAV_KEY !== r.key) {
+            idx = ftDlgNavStart(r.items);              /* 条件变化/首次：从活动单元格处开始 */
+            if (dir === "prev") idx--;
+        } else {
+            idx = FT_NAV_IDX + (dir === "prev" ? -1 : 1);
+        }
+        FT_NAV_KEY = r.key;
+        if (idx >= n) { idx = 0; prefix = "已到末尾，从头继续"; }
+        if (idx < 0) { idx = n - 1; prefix = "已到开头，从末尾继续"; }
+        ftDlgGoIdx(idx, prefix);
+    }, 30);
+}
+function ftDlgFindAll() {
+    if (FT_RUNNING) { ftDlgShowMsg("正在执行，请稍候……"); return; }
+    var st = ftDlgReadState();
+    if (!st) return;
+    for (var k in st) FT_STATE[k] = st[k];
+    var lock = ftDlgNavLock();
+    FT_RUNNING = true; ftDlgBusy(true);
+    ftDlg$("msg").className = "info"; ftDlg$("msg").textContent = "正在查找全部……";
+    setTimeout(function () {
+        var r = null, err = null;
+        try { r = ftGetHits(lock); } catch (e) { err = "查找出错：" + (e && e.message ? e.message : e); }
+        FT_RUNNING = false; ftDlgBusy(false);
+        if (err) { ftDlgShowMsg(err); return; }
+        if (r.error) { ftDlgShowMsg(r.error); return; }
+        var n = r.items.length;
+        var box = ftDlg$("result");
+        while (box.firstChild) box.removeChild(box.firstChild);
+        box.style.display = "block";
+        box.appendChild(document.createTextNode(
+            "【查找全部】" + (n ? "共 " + n + " 处" : "未找到“" + FT_STATE.find + "”")
+            + (r.sheetName ? "（" + r.sheetName + (FT_STATE.scope === 1 && FT_NAV_SEL_ADDR ? "  " + FT_NAV_SEL_ADDR : "")
+              + "，扫描 " + r.scanned + " 个单元格" + (r.truncated ? "，区域过大已截断" : "") + "）" : "") + "\n"));
+        if (!n) {
+            var tip = ftDlgNoHitTip();
+            if (tip) box.appendChild(document.createTextNode(tip + "\n"));
+        }
+        var MAX = 1000, shown = Math.min(n, MAX);
+        for (var i = 0; i < shown; i++) {
+            (function (k) {
+                var it = r.items[k];
+                var row = document.createElement("div");
+                row.className = "hitrow";
+                row.title = "点击定位到此处";
+                var a = document.createElement("span");
+                a.className = "addr";
+                a.textContent = ftColLetter(it.c) + it.r;
+                row.appendChild(a);
+                row.appendChild(document.createTextNode(ftHitContext(it) + (it.kind === "number" ? "  (数字)" : "")));
+                row.onclick = function () { if (!FT_RUNNING) { FT_NAV_KEY = FT_HITS.key; ftDlgGoIdx(k, ""); } };
+                box.appendChild(row);
+            })(i);
+        }
+        if (n > MAX) box.appendChild(document.createTextNode("……其余 " + (n - MAX) + " 处未列出（共 " + n + " 处）\n"));
+        ftDlgShowMsg(n ? ("共找到 " + n + " 处，点击列表行可定位；【上一处】【下一处】可逐个查看。") : "", false, true);
+    }, 30);
+}
+ftDlg$("btnNext").onclick = function () { ftDlgNav("next"); };
+ftDlg$("btnPrev").onclick = function () { ftDlgNav("prev"); };
+ftDlg$("btnFindAll").onclick = ftDlgFindAll;
+
+
+/* ---- 输入解析 ---- */
+function ftDlgParseColor(v) {
+    v = String(v || "").replace(/^\s+|\s+$/g, "");
+    if (v === "") return { color: 0, colorCustom: "" };
+    var hex = v.replace(/^#/, "").toUpperCase();
+    if (/^[0-9A-F]{6}$/.test(hex)) return { color: -1, colorCustom: hex };
+    return null;
+}
+function ftDlgParseSize(v) {
+    v = String(v || "").replace(/^\s+|\s+$/g, "");
+    if (v === "" || v === "不修改") return "";
+    var n = parseFloat(v);
+    if (isNaN(n) || n < 1 || n > 409) return null;
+    return String(n);
+}
+function ftDlgParseFont(v) {
+    v = String(v || "").replace(/^\s+|\s+$/g, "");
+    return (v === "" || v === "不修改") ? "" : v;
+}
+
+/* 读取表单为状态对象；校验失败时提示并返回 null */
+function ftDlgReadState() {
+    /* 字体：预设项直接取，自定义项取输入框 */
+    var fontSel = ftDlg$("ftFont");
+    var fontVal = (fontSel.value === "__custom") ? ftDlg$("ftFontCustom").value : fontSel.value;
+    var sizeSel = ftDlg$("ftSize");
+    var sizeVal = (sizeSel.value === "__custom") ? ftDlg$("ftSizeCustom").value : sizeSel.value;
+
+    var st = {
+        find: ftDlg$("ftFind").value,
+        repl: ftDlg$("ftRepl").value,
+        scope: parseInt(ftDlg$("ftScope").value, 10) || 0,
+        matchCase: !!ftDlg$("ftMatchCase").checked,
+        wildcard: !!ftDlg$("ftWildcard").checked,
+        widthSens: !!ftDlg$("ftWidthSens").checked,
+        fontName: ftDlgParseFont(fontVal),
+        fontSize: null,
+        color: 0, colorCustom: "",
+        bold: parseInt(ftDlg$("ftBold").value, 10) || 0,
+        italic: parseInt(ftDlg$("ftItalic").value, 10) || 0,
+        strike: parseInt(ftDlg$("ftStrike").value, 10) || 0,
+        under: parseInt(ftDlg$("ftUnder").value, 10) || 0,
+        script: parseInt(ftDlg$("ftScript").value, 10) || 0
+    };
+    if (st.find === "") { ftDlgShowMsg("请先输入要查找的文字。"); ftDlg$("ftFind").focus(); return null; }
+    st.fontSize = ftDlgParseSize(sizeVal);
+    if (st.fontSize === null) { ftDlgShowMsg("字号无效：请在“自定义”框输入 1～409 之间的数值（磅），或选“不修改”。"); (sizeSel.value === "__custom" ? ftDlg$("ftSizeCustom") : sizeSel).focus(); return null; }
+    var colorSel = ftDlg$("ftColor");
+    var c;
+    if (colorSel.value === "__custom") {
+        c = ftDlgParseColor(ftDlg$("ftColorCustom").value);
+        if (!c || c.color === 0) { ftDlgShowMsg("颜色无效：请在“自定义”框输入 6 位十六进制色值（如 FF0000），或从下拉框选择预设颜色。"); ftDlg$("ftColorCustom").focus(); return null; }
+    } else {
+        c = { color: parseInt(colorSel.value, 10) || 0, colorCustom: "" };
+    }
+    st.color = c.color; st.colorCustom = c.colorCustom;
+    return st;
+}
+function ftDlgSubmit(preview) {
+    if (FT_RUNNING) { ftDlgShowMsg("正在执行，请稍候……"); return; }
+    var st = ftDlgReadState();
+    if (!st) return;
+    if (!FT_APP) { ftDlgShowMsg("当前窗口无法访问 WPS 接口，请通过功能区上的按钮重新打开本窗口。"); return; }
+    ftDlgRestoreSel();                      /* 范围=选中区域：撤销导航对选区的改变 */
+
+    var anyFmt = !!st.fontName || st.fontSize !== "" || st.color !== 0 ||
+                 st.bold !== 0 || st.italic !== 0 || st.strike !== 0 || st.under !== 0 || st.script !== 0;
+
+    /* ---- 危险操作二次确认（按钮式，替代系统 confirm） ---- */
+    if (!preview) {
+        var needDel = (st.repl === "" && !anyFmt);   /* 删除模式 */
+        var grpBad = /\\([1-9])/.test(st.repl) && (!st.wildcard || !ftHasIndices());
+        if (needDel || grpBad) {
+            var kind = needDel ? "del" : "grp";
+            if (FT_PENDING !== kind) {
+                FT_PENDING = kind;
+                if (needDel) {
+                    ftDlgShowMsg("将删除所有匹配到的文字。请再次点击【全部替换】确认执行（本插件不提供撤销，可用 Ctrl+Z 还原）。", true);
+                } else {
+                    ftDlgShowMsg("当前" + (!st.wildcard ? "未勾选“使用通配符”" : "WPS 内核不支持分组引用") +
+                        "：替换为中的 \\1 将按字面字符插入。请再次点击【全部替换】确认。", true);
+                }
+                return;
+            }
+        }
+    }
+    FT_PENDING = null;
+
+    /* 应用到引擎状态（对话框内为独立 FT_STATE，直接整体替换） */
+    for (var k in st) FT_STATE[k] = st[k];
+
+    FT_RUNNING = true;
+    ftDlg$("msg").textContent = preview ? "正在统计……" : "正在执行……";
+    ftDlgBusy(true);
+    setTimeout(function () {
+        try { ftMainRun(preview); }
+        catch (e) { ftAlert("执行出错：" + (e && e.message ? e.message : e)); }
+        finally {
+            FT_RUNNING = false;
+            ftDlgBusy(false);
+        }
+    }, 30);
+}
+
+ftDlg$("btnRun").onclick = function () { ftDlgSubmit(false); };
+ftDlg$("btnPreview").onclick = function () { ftDlgSubmit(true); };
+
+/* ---- 关闭窗口（v1.0.26：先交还前台，再销毁） ----
+ * 整合模式下对话框属于 et.exe、文档窗口属于 wps.exe；Windows 销毁“活动窗口”时
+ * 不会把激活交给跨进程的 Owner，而是激活 Z 序里的下一个窗口（别的文档/资源
+ * 管理器），事后再拉回就会“闪一下”。因此这里不直接 close()，而是：
+ *   1. 向外挂助手发“关闭信标”：请求 http://127.0.0.1:4732x/ftclose（助手只监听
+ *      本机回环地址；改 document.title 不会同步到原生窗口标题，所以不能用标题）；
+ *      助手收到后立即把目标文档窗口带到前台；
+ *   2. 自身同时尝试 ActiveWindow.Activate()（不调 Application.Activate()——
+ *      整合模式下它会激活整个 WPS 应用，可能跳到别的文档窗口）；
+ *   3. 一旦本窗口失去焦点（说明前台已交还）立即 close()；最多等 180ms。
+ * 对话框销毁时已不是活动窗口，系统就不会再去激活别的窗口，不闪。
+ * 助手同时每 ~2ms 盯着本窗口，点原生 × 时也能在毫秒级交还前台。 */
+var FT_CLOSING = false;
+var FT_BEACON_PORTS = [47321, 47322, 47323];      /* 与 helper/FtWinOwner.cs 保持一致 */
+function ftDlgApp() {
+    return (typeof wps !== "undefined" && wps && wps.EtApplication) ? wps.EtApplication()
+        : (typeof Application !== "undefined") ? Application : null;
+}
+/* 关闭信标：对每个候选端口发一个图片请求（无需读取响应，请求发出即生效） */
+function ftSendCloseBeacon() {
+    var ts = new Date().getTime();
+    for (var i = 0; i < FT_BEACON_PORTS.length; i++) {
+        try {
+            var img = new Image();
+            img.onload = img.onerror = function () {};
+            img.src = "http://127.0.0.1:" + FT_BEACON_PORTS[i] + "/ftclose?t=" + ts + "&i=" + i;
+        } catch (e) {}
+    }
+}
+function ftCloseDlg() {
+    if (FT_RUNNING) { ftDlgShowMsg("正在执行，请稍候……"); return; }
+    if (FT_CLOSING) return;
+    FT_CLOSING = true;
+    ftHbWrite(0);
+    var hadFocus = false;
+    try { hadFocus = document.hasFocus(); } catch (e0) {}
+    ftSendCloseBeacon();                                                   /* 1. 通知助手预先交还前台 */
+    try { var app0 = ftDlgApp(); if (app0 && app0.ActiveWindow) app0.ActiveWindow.Activate(); } catch (eA) {}   /* 2. 自身尝试 */
+    var t0 = new Date().getTime();
+    var iv = setInterval(function () {
+        var lost = false;
+        try { lost = hadFocus ? !document.hasFocus() : false; } catch (eF) { lost = true; }
+        var waited = new Date().getTime() - t0;
+        if (!lost && waited < 180) return;                                 /* 3. 等前台离开本窗口，最多 180ms */
+        clearInterval(iv);
+        try { window.close(); } catch (e) {}
+        /* 某些 WPS 内核会拦截非 window.open 打开的窗口的 close()，此时给出兜底提示 */
+        setTimeout(function () {
+            try {
+                if (!window.closed) {
+                    FT_CLOSING = false;
+                    ftDlg$("msg").textContent = "若窗口未关闭，请点击右上角 × 关闭。";
+                }
+            } catch (e2) {}
+        }, 300);
+    }, 10);
+}
+/* 覆盖点右上角 × / Alt+F4 等不经按钮的关闭：只清心跳，不再在卸载瞬间调 COM */
+window.addEventListener("beforeunload", function () { ftHbWrite(0); });
+window.addEventListener("unload", function () { ftHbWrite(0); });
+
+document.onkeydown = function (ev) {
+    ev = ev || window.event;
+    var tgt = ev.target || ev.srcElement;
+    if (ev.keyCode === 13 && ev.ctrlKey) { ftDlgSubmit(false); return false; }
+    if (ev.keyCode === 13 && !ev.ctrlKey && tgt && tgt.id === "ftFind") {
+        ev.preventDefault ? ev.preventDefault() : (ev.returnValue = false);
+        ftDlgNav(ev.shiftKey ? "prev" : "next");
+        return false;
+    }
+    if (ev.keyCode === 27) { ftCloseDlg(); }
+    return true;
+};
+</script>
+</body>
+</html>
