@@ -19,7 +19,7 @@ goto END
 
 :NOPS1
 echo [错误] 未找到 install.ps1，请保持所有文件在同一目录，
-echo        不要单独移动"【一键更新】.bat"。
+echo        不要单独移动"一键安装.bat"。
 echo.
 pause
 exit /b 1

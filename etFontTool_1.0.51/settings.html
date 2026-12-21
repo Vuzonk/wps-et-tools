@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>设置</title>
+<style>
+    body { font-family: "Microsoft YaHei", "微软雅黑", SimSun, sans-serif; font-size: 12px; margin: 14px 16px; color: #333; background: #fff; }
+    fieldset { border: 1px solid #d0d0d0; border-radius: 4px; margin: 0 0 10px 0; padding: 8px 12px 12px 12px; }
+    legend { color: #1a66b3; padding: 0 6px; }
+    .row { display: flex; align-items: center; margin: 8px 0; }
+    .row label { width: 100px; flex: none; color: #555; }
+    .row input[type=text] { width: 90px; flex: none; height: 24px; border: 1px solid #bbb; border-radius: 3px; padding: 0 6px; font-size: 12px; box-sizing: border-box; background: #fff; }
+    .row input[type=text]:focus { outline: none; border-color: #1a66b3; }
+    .row .unit { color: #999; margin-left: 8px; }
+    .formula { background: #f6f8fa; border: 1px solid #d8dee4; border-radius: 4px; padding: 8px 10px; margin: 10px 0 4px 0; line-height: 1.7; font-family: Consolas, "Microsoft YaHei", monospace; }
+    .formula b { color: #1a66b3; }
+    .grp { border: 1px solid #d8dee4; border-radius: 4px; padding: 6px 10px 8px 10px; margin: 10px 0 0 0; }
+    .grpTitle { font-weight: bold; margin-bottom: 2px; }
+    .grpHint { color: #1a66b3; font-weight: normal; margin-left: 6px; }
+    .example { color: #666; margin-top: 4px; }
+    .tip { color: #999; margin-top: 8px; line-height: 1.6; }
+    .btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+    button { min-width: 88px; height: 28px; border-radius: 3px; border: 1px solid #1a66b3; cursor: pointer; font-size: 12px; background: #fff; color: #1a66b3; }
+    #btnSave { background: #1a66b3; color: #fff; }
+    #btnSave:hover { background: #155a9e; }
+    button:hover { background: #eef5fc; }
+    #btnSave:hover { background: #155a9e; }
+    #btnReset { min-width: 96px; color: #666; border-color: #bbb; }
+    #msg { color: #c33; margin: 8px 0 0 0; min-height: 16px; }
+    #msg.info { color: #1a66b3; }
+</style>
+</head>
+<body>
+
+<fieldset>
+    <legend>行高计算方式（普通格 / 合并格 分开设置）</legend>
+    <div class="grp">
+        <div class="grpTitle">① 普通格子（没合并过）<span class="grpHint">→ 只调下面 1 项</span></div>
+        <div class="row"><label>普通留白（磅）</label><input type="text" id="padN" /><span class="unit">默认 12（可填 -50 ～ 200），越大上下越松；WPS 自动测好行高后再补上它</span></div>
+    </div>
+    <div class="grp">
+        <div class="grpTitle">② 合并格子<span class="grpHint">→ 调下面 2 项（行高 = 行数 × 字号 × 系数 + 留白）</span></div>
+        <div class="row"><label>行高系数</label><input type="text" id="line" /><span class="unit">默认 1.3（可填 0.5 ～ 5），文字偏紧调大、偏松调小（微软雅黑等行距大的字体可 1.4）</span></div>
+        <div class="row"><label>合并留白（磅）</label><input type="text" id="padM" /><span class="unit">默认 12（可填 -50 ～ 200），越大上下越松</span></div>
+        <div class="example" id="example">示例（合并单元格，字号 11）：行高 = 行数 × 11 × 1.3 + 12 ；1 行 → 26.3，10 行 → 155</div>
+    </div>
+    <div class="tip">
+        · 行高优先满足普通格；合并区不够的差额平摊到本区每一行，行数多时单行感知小。<br>
+        · 整行只有合并区的行不会被压矮（防截字保护）；合并区被普通格高度覆盖时，合并参数对它不生效。<br>
+        · 留白为负会压矮行高、可能截断文字，慎用。<br>
+        · 旧版保存的参数自动迁移，无需重设。
+    </div>
+</fieldset>
+
+<fieldset>
+    <legend>全局快捷键（打开查找替换窗口）</legend>
+    <div class="row"><label>快捷键</label><input type="text" id="hk" readonly style="width:150px;cursor:pointer;background:#f6f8fb" title="点击后直接按下按键组合" /><span class="unit">点输入框后按下组合键，须含 Ctrl 或 Alt（默认 Ctrl+Alt+F）</span></div>
+    <div class="row"><label></label>
+        <button id="btnHkSet" type="button" style="min-width:96px">应用快捷键</button>
+        <button id="btnHkClear" type="button" style="min-width:60px;margin-left:6px;color:#666;border-color:#bbb">停用</button>
+    </div>
+    <div class="tip" id="hkStatus">由窗口归属助手 FtWinOwner.exe 注册为系统全局热键（WPS 本身不支持给插件按钮加快捷键）。<b>只在 WPS 窗口位于前台时触发</b>；该组合在其它程序中也会被占用，请避开常用快捷键。</div>
+</fieldset>
+
+<div class="btns">
+    <button id="btnReset" type="button">恢复默认</button>
+    <button id="btnCancel" type="button">取消</button>
+    <button id="btnSave" type="button">保存</button>
+    <button id="btnApply" type="button">保存并调整行高</button>
+</div>
+<p id="msg"></p>
+
+<script src="js/rhcfg.js"></script>
+<script src="js/hotkey.js"></script>
+<script>
+/* ============================================================
+ * 【设置】对话框（模态）· v1.0.51
+ *  v1.0.51：发布前文本梳理（版本号统一为 1.0.51），界面与逻辑无变化。
+ *  v1.0.50：行高参数记忆文件 rhcfg.json 外移到 %LOCALAPPDATA%\etFontTool\
+ *    （不再写入插件安装目录——WPS 对该目录做完整性校验，写一次弹一次
+ *    “加载项已被修改”）；旧位置参数自动迁移，无需重设。安装脚本同时改为
+ *    默认只注册 publish.xml。插件界面与逻辑无变化。
+ *  v1.0.49：仅安装脚本加固（注册自检后才清旧目录、复制完整性校验），插件逻辑无变化。
+ *  v1.0.48：行高引擎改差额补足制（普通格优先、合并区只补差额），保护规则说明
+ *    同步更新；结果提示增加“合并区已被普通格覆盖”计数。
+ *  v1.0.47：行高设置分“普通格 / 合并格”两个区块，说明压缩为短句；
+ *    公式框并入合并格区块标题与示例（vNPad/vLine/vMPad 元素随之移除）。
+ *  v1.0.46：原高保护收窄到“纯合并区行”，混有普通内容的行参数升降都生效；
+ *    设置窗口保护规则说明同步更新。
+ *  v1.0.45：行高两套公式分开设置——
+ *    · 普通单元格：自动测量 + 普通留白（nPad）；
+ *      合并单元格：行数 × 字号 × 系数（line）+ 合并留白（mPad）；
+ *    · 三个参数在设置窗口各占一行，保存后一起记忆（v4 配置）；
+ *    · 旧版 v3 配置自动迁移（普通留白 = 合并留白 = 原固定留白）。
+ *  v1.0.43：新增“全局快捷键”设置区（通过 js/hotkey.js 交给助手注册）。
+ *  · 记忆：localStorage(键 ftRhCfg) 与本机记忆文件（%LOCALAPPDATA%\etFontTool\
+ *    rhcfg.json）双写，关闭 WPS / 重新打开后仍然有效；取消则不保存。
+ *    （v1.0.50 起不再写插件安装目录，避免触发 WPS 加载项完整性校验弹窗。）
+ *  · 【保存并调整行高】：保存后对当前选区立即执行一次（便于边调边试）。
+ *  v1.0.42：
+ *    · 示例按工作簿标准字号计算（Worksheet 没有 StandardFontSize，改从
+ *      Workbook/Application 读取）；
+ *    · 结果提示区分“AutoFit 未调用”和“AutoFit 执行失败”，纯合并区选区
+ *      不再误报“WPS 不支持自动调整行高”；
+ *    · 说明文字改为“可见行/可见列”，并提示负留白可能截断文字。
+ *  v1.0.37：
+ *    · 混合模式（AutoFit + 合并区估算）；默认 行高系数 1.3、留白 12 磅；
+ *      旧版 v=2 配置不再读取。
+ *  v1.0.35：
+ *    · 公式改为“行数 × 字号 × 行高系数 + 固定留白”：留白不随行数缩水，
+ *      内容多/少的单元格上下留白一致；旧版 (补偿, 系数) 配置不再读取。
+ *  v1.0.34：
+ *    · 调整行高触顶（409.5 磅上限）时在提示中明确告知多少行无法完整显示。
+ *  v1.0.33 修复：
+ *    · 回车键不再抢走按钮焦点：【保存并调整行高】等按钮可用回车触发
+ *      （旧版 document.onkeydown 把所有回车都当成【保存】）；
+ *    · 保存失败（localStorage 与 rhcfg.json 都写不进去）时如实提示，
+ *      不再谎称“已保存并记忆”；
+ *    · 防重复执行：保存/调整进行中再次点击按钮不重复处理；
+ *    · window.close() 被内核拦截时给出提示，而不是无声地停在原地；
+ *    · 输入框做严格数字校验（parseFloat("1.4abc") 之类不再被接受）。
+ * ============================================================ */
+/* FT_RH_DEFAULT 由 js/rhcfg.js 提供（主页面与对话框共用），此处不再重复定义 */
+function $id(id) { return document.getElementById(id); }
+function $(id) { return $id(id); }
+
+var FT_BUSY = false;          /* 保存/调整进行中：防止重复执行 */
+
+function showMsg(t, info) {
+    var m = $("msg");
+    m.textContent = t;
+    m.className = info ? "info" : "";
+    if (!info) setTimeout(function () { if (m.textContent === t) m.textContent = ""; }, 5000);
+}
+
+/* 读取记忆值（主页面与对话框共用 js/rhcfg.js） */
+function loadCfg() {
+    try {
+        if (typeof ftRhCfg === "function") return ftRhCfg();
+    } catch (e) {}
+    return { v: 4, nPad: FT_RH_DEFAULT.nPad, line: FT_RH_DEFAULT.line, mPad: FT_RH_DEFAULT.mPad };
+}
+
+/* 严格数字：允许正负号、小数、科学计数法之外的一律拒绝 */
+function parseStrict(v) {
+    v = String(v === undefined || v === null ? "" : v).replace(/^\s+|\s+$/g, "");
+    if (!/^[+-]?(\d+\.?\d*|\.\d+)$/.test(v)) return NaN;
+    return parseFloat(v);
+}
+
+function readForm() {
+    var nPad = parseStrict($id("padN").value);
+    var line = parseStrict($id("line").value);
+    var mPad = parseStrict($id("padM").value);
+    if (isNaN(nPad) || nPad < -50 || nPad > 200) { showMsg("普通留白无效：请输入 -50 ～ 200 之间的数值（默认 12）。"); $id("padN").focus(); return null; }
+    if (isNaN(line) || line < 0.5 || line > 5) { showMsg("行高系数无效：请输入 0.5 ～ 5 之间的数值（默认 1.3）。"); $id("line").focus(); return null; }
+    if (isNaN(mPad) || mPad < -50 || mPad > 200) { showMsg("合并留白无效：请输入 -50 ～ 200 之间的数值（默认 12）。"); $id("padM").focus(); return null; }
+    return { v: 4, nPad: nPad, line: line, mPad: mPad };
+}
+
+function round1(x) { return Math.round(x * 10) / 10; }
+
+function refreshPreview() {
+    var line = parseStrict($id("line").value), mPad = parseStrict($id("padM").value);
+    var ok = !isNaN(line) && !isNaN(mPad);
+    /* 示例按工作簿标准字号算，避免工作簿标准字号不是 11 时示例失真 */
+    var fs = 11;
+    try { if (typeof ftRhStdFontSize === "function") fs = ftRhStdFontSize(); } catch (eFs) {}
+    var parts = [];
+    for (var n = 1; n <= 10; n *= 10) {                       /* 1 行与 10 行各算一个，直观看出留白是否一致 */
+        parts.push(n + " 行 → " + (ok ? round1(n * fs * line + mPad) : "?"));
+    }
+    $id("example").textContent = "示例（合并单元格，字号 " + fs + "）：行高 = 行数 × " + fs + " × " + (isNaN(line) ? "?" : line) + " + " +
+        (isNaN(mPad) ? "?" : mPad) + " ；" + parts.join("，");
+}
+
+/* 返回 true=已记忆（localStorage 或 rhcfg.json 至少一处写成功）；false=两处都失败（参数本次仍生效） */
+function saveCfg(cfg) {
+    if (typeof ftRhSave === "function") {
+        try { return !!ftRhSave(cfg.nPad, cfg.line, cfg.mPad); } catch (eR) {}
+    }
+    try { localStorage.setItem("ftRhCfg", JSON.stringify({ v: 4, nPad: cfg.nPad, line: cfg.line, mPad: cfg.mPad })); return true; } catch (eL) {}
+    return false;
+}
+
+var FT_CLOSE_TRIED = false;
+
+/* ---- v1.0.43：全局快捷键（助手 FtWinOwner.exe 负责注册） ---- */
+var FT_HK_TMP = "";                      /* 在输入框中按下的组合键（尚未应用） */
+function hkShow(t, info) {
+    var el = $("hkStatus");
+    /* 第一行固定为说明，第二行是状态（蓝色=正常，红色=失败） */
+    el.innerHTML = "由窗口归属助手 FtWinOwner.exe 注册为系统全局热键（WPS 本身不支持给插件按钮加快捷键）。<b>只在 WPS 窗口位于前台时触发</b>；该组合在其它程序中也会被占用，请避开常用快捷键。" +
+        (t ? "<br><span style=\"color:" + (info ? "#1a66b3" : "#c33") + "\">" + t + "</span>" : "");
+}
+function hkRefresh() {
+    if (typeof ftHkGet !== "function") { hkShow("当前环境缺少 js/hotkey.js，无法设置快捷键。"); return; }
+    ftHkGet(function (res) {
+        if (!res) { hkShow("未能连接助手 FtWinOwner.exe（未安装、未启动或被安全软件拦截）。快捷键暂不可用，其余功能不受影响。"); return; }
+        if (res.off) { FT_HK_TMP = ""; $("hk").value = "（已停用）"; hkShow("快捷键已停用。", true); return; }
+        FT_HK_TMP = String(res.want || "");
+        $("hk").value = FT_HK_TMP;
+        if (res.ok) hkShow("当前已生效：" + FT_HK_TMP + "。在 WPS 表格窗口中按下即可打开【查找替换】。", true);
+        else hkShow("快捷键 " + FT_HK_TMP + " 未能生效：" + (res.msg || "助手未接受该组合") + "。请换一个组合后点【应用快捷键】。");
+    });
+}
+function hkSet(key, onDone) {
+    hkShow("正在通知助手注册……", true);
+    ftHkSet(key, function (res) {
+        if (!res) { hkShow("未能连接助手 FtWinOwner.exe，快捷键未修改。"); return; }
+        if (res.ok) {
+            FT_HK_TMP = res.off ? "" : String(res.want || "");
+            $("hk").value = res.off ? "（已停用）" : FT_HK_TMP;
+            hkShow(res.off ? "快捷键已停用。" : "已生效：" + res.want + "。现在即可在 WPS 中按下测试。", true);
+        } else {
+            hkShow("未生效：" + (res.msg || "助手未接受该组合") + "。请换一个组合后重试。");
+        }
+        if (onDone) onDone(res);
+    });
+}
+
+function closeSelf() {
+    if (FT_CLOSE_TRIED) return;
+    FT_CLOSE_TRIED = true;
+    try { window.close(); } catch (e) {}
+    /* 部分内核会拦截非 window.open 打开窗口的 close()：给出兜底提示 */
+    setTimeout(function () {
+        try {
+            if (!window.closed) {
+                FT_CLOSE_TRIED = false;
+                showMsg("窗口未能自动关闭，请点右上角 × 或按 Esc 再试一次。");
+            }
+        } catch (e2) {}
+    }, 600);
+}
+
+function doSave(thenApply) {
+    if (FT_BUSY) return;
+    var cfg = readForm();
+    if (!cfg) return;
+    FT_BUSY = true;
+    try {
+        var remembered = saveCfg(cfg);
+        if (thenApply) {
+            if (typeof ftApplyRowHeight !== "function") {
+                showMsg("当前窗口无法执行调整行高，请用功能区【调整行高】按钮。");
+                return;
+            }
+            var r;
+            try { r = ftApplyRowHeight(cfg); }
+            catch (e) {
+                showMsg("参数已" + (remembered ? "保存并记忆" : "生效（但未能记忆）") + "，但调整行高失败：" + (e && e.message ? e.message : e));
+                return;
+            }
+            showMsg((remembered ? "已保存并记忆" : "参数本次生效（未能记忆）") +
+                "（普通留白 " + cfg.nPad + " 磅；合并系数 " + cfg.line + "、合并留白 " + cfg.mPad + " 磅）；已调整 " + r.rows + " 行" +
+                (r.merges ? "（含 " + r.merges + " 个合并单元格）" : "") + "。" +
+                (r.autofitAttempted
+                    ? (r.autofitFailed ? "AutoFit 执行失败，普通单元格已按公式估算。" : "普通单元格由 WPS 自动测量。")
+                    : "本次选区没有需要自动测量的普通单元格，普通单元格按公式估算。") +
+                (r.estimated > 0 ? "其中 " + r.estimated + " 行无法自动测量，已按公式估算。" : "") +
+                (r.mergeCovered > 0 ? "其中 " + r.mergeCovered + " 个合并区的高度已由普通格覆盖，合并参数对它们不生效。" : "") +
+                (r.hidden > 0 ? "已跳过 " + r.hidden + " 个隐藏行。" : "") +
+                (cfg.nPad < 0 || cfg.mPad < 0 ? "注意：负留白会压缩行高，可能导致文字被截断。" : "") +
+                (typeof ftRhClampNote === "function" ? ftRhClampNote(r) : ""), true);
+            setTimeout(closeSelf, 900);
+            return;
+        }
+        if (remembered) {
+            showMsg("已保存并记忆：普通单元格自动测量 + " + cfg.nPad + " 磅；合并单元格行高 = 行数 × 字号 × " + cfg.line + " + " + cfg.mPad + "（磅）", true);
+            setTimeout(closeSelf, 700);
+        } else {
+            showMsg("保存失败：无法写入 localStorage 或本机记忆文件 rhcfg.json，参数本次有效但可能不会被记忆。");
+        }
+    } finally {
+        FT_BUSY = false;
+    }
+}
+
+/* ---- 初始化 ---- */
+(function init() {
+    var cfg = loadCfg();
+    $id("padN").value = String(cfg.nPad);
+    $id("line").value = String(cfg.line);
+    $id("padM").value = String(cfg.mPad);
+    refreshPreview();
+    $id("padN").oninput = refreshPreview;
+    $id("line").oninput = refreshPreview;
+    $id("padM").oninput = refreshPreview;
+    $("btnReset").onclick = function () {
+        $id("padN").value = String(FT_RH_DEFAULT.nPad);
+        $id("line").value = String(FT_RH_DEFAULT.line);
+        $id("padM").value = String(FT_RH_DEFAULT.mPad);
+        refreshPreview();
+        showMsg("已恢复为默认值（点【保存】后生效并记忆）。", true);
+    };
+    $("btnCancel").onclick = closeSelf;
+    $("btnSave").onclick = function () { doSave(false); };
+    $("btnApply").onclick = function () { doSave(true); };
+
+    /* ---- 快捷键区：输入框捕获组合键；Enter=应用；Esc=清空（不冒泡，避免触发保存/关闭） ---- */
+    $("hk").onclick = function () { hkShow("请直接按下按键组合（例如 Ctrl+Alt+F）。", true); };
+    $("hk").onkeydown = function (ev) {
+        ev = ev || window.event;
+        if (ev.stopPropagation) ev.stopPropagation();
+        ev.cancelBubble = true;
+        if (ev.keyCode === 13) { $("btnHkSet").onclick(); return false; }
+        if (ev.keyCode === 27 && !ev.ctrlKey && !ev.altKey && !ev.shiftKey) {
+            FT_HK_TMP = ""; this.value = ""; hkShow("已清空。点【停用】可关闭快捷键，或按新组合后点【应用快捷键】。", true);
+            return false;
+        }
+        if (ev.keyCode === 16 || ev.keyCode === 17 || ev.keyCode === 18) return false;   /* 只按了修饰键 */
+        var k = (typeof ftHkFromEvent === "function") ? ftHkFromEvent(ev) : "";
+        if (!k) { hkShow("该按键不支持，或没有按住 Ctrl / Alt。"); return false; }
+        FT_HK_TMP = k;
+        this.value = k;
+        hkShow("已记录 " + k + "，点【应用快捷键】后生效。", true);
+        return false;
+    };
+    $("hk").onkeypress = function () { return false; };
+    $("btnHkSet").onclick = function () {
+        if (!FT_HK_TMP) { hkShow("请先点击输入框并按下按键组合（须含 Ctrl 或 Alt）。"); return; }
+        hkSet(FT_HK_TMP);
+    };
+    $("btnHkClear").onclick = function () { hkSet(""); };
+    hkRefresh();
+
+    document.onkeydown = function (ev) {
+        ev = ev || window.event;
+        if (ev.keyCode === 27) { closeSelf(); return false; }
+        if (ev.keyCode === 13) {
+            /* 焦点在按钮上时交给按钮自己处理（否则回车永远触发【保存】，【保存并调整行高】无法用键盘触发） */
+            var tgt = ev.target || ev.srcElement;
+            var tag = (tgt && tgt.tagName) ? String(tgt.tagName).toUpperCase() : "";
+            if (tag === "BUTTON" || tag === "A") return true;
+            doSave(false);
+            return false;
+        }
+        return true;
+    };
+    setTimeout(function () { try { $id("padN").focus(); $id("padN").select(); } catch (e) {} }, 60);
+})();
+</script>
+</body>
+</html>

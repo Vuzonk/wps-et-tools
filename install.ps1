@@ -1,6 +1,8 @@
 ﻿# ============================================================
 #  WPS表格工具插件 · 安装/更新脚本
 #  参考 WPS 新版加载项标准（12.1.0.16910+ 已限制旧 jsplugins 模式）。
+#  v1.0.51：发布前文本梳理——版本号统一为 1.0.51、修正一键安装提示里的过时文件名，
+#    安装/卸载逻辑无变化。
 #  v1.0.50 重要变更：默认只注册 publish.xml（唯一注册）——
 #    WPS 启动时 publish.xml 与 jsplugins.xml 都会读，同名插件在两个文件里
 #    各注册一条且 url 不同（真实路径 vs "file:///" 占位），信任记录对不上，
@@ -12,14 +14,14 @@
 #  同时注册（默认）：
 #    1. publish.xml   —— 新版 WPS 的标准本地加载方式（唯一主注册）
 #    2. oem.ini       —— 旧版 WPS 的 JsApiPlugin 开关（尽力而为）
-#  插件文件夹按官方约定命名为 etFontTool_版本号（如 etFontTool_1.0.50）
+#  插件文件夹按官方约定命名为 etFontTool_版本号（如 etFontTool_1.0.51）
 #  重复运行即为“一键更新”：直接覆盖安装。
 #  兼容 Win7（PowerShell 2.0）与 Win10。
 # ============================================================
 param([switch]$Legacy)
 
 $pluginName = "etFontTool"
-$version    = "1.0.50"
+$version    = "1.0.51"
 $helperName = "FtWinOwner"          # 外挂“窗口归属助手”（让关闭窗口后焦点像 WPS 自带对话框一样回到主窗口；v1.0.43 起兼管全局快捷键）
 
 # ---- 兼容 PowerShell 2.0（Win7 默认版本）：$PSScriptRoot 自 PS3 才存在 ----
@@ -123,7 +125,7 @@ try {
 
     # ---------- 2. 注册 publish.xml（v1.0.50 起是唯一注册） ----------
     # 同时兼容自闭合 <jsplugin .../> 与成对 <jsplugin ...></jsplugin> 两种旧写法，避免重复登记
-    # url 写插件的真实本地路径（file:///C:/Users/.../jsaddons/etFontTool_1.0.50）：
+    # url 写插件的真实本地路径（file:///C:/Users/.../jsaddons/etFontTool_1.0.51）：
     #   · 社区实测新版 WPS 支持 url 指向解压后的本地文件夹（按此路径直接加载）；
     #   · 首次加载的安全确认弹窗里“加载项地址”会显示这个 url——写真实路径时
     #     弹窗能显示插件来源，不再是含糊的“file://”；
